@@ -30,6 +30,11 @@ Route::post('/analytics/track', [AnalyticsController::class, 'track'])
     ->middleware('throttle:60,1')
     ->name('analytics.track');
 
+Route::match(['OPTIONS', 'POST'], '/analytics/c5-track', [AnalyticsController::class, 'trackScalev'])
+    ->withoutMiddleware('web')
+    ->middleware('throttle:60,1,scalev-c5:')
+    ->name('analytics.scalev');
+
 // ── Authenticated routes ──────────────────────────────────────────────────────
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');

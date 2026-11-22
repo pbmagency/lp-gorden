@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendMetaPageView;
 use App\Models\UserAnalytic;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -39,6 +42,86 @@ class AnalyticsTrackingTest extends TestCase
         ])->assertOk();
 
         $this->assertSame(8, Cache::get('analytics_dashboard_version'));
+    }
+
+    public function test_scalev_events_use_the_same_dashboard_and_an_anonymous_c5_session(): void
+    {
+        Bus::fake();
+        $origin = 'https://lp.gordenwallpapersolo.com';
+        config(['services.scalev_c5.origin' => $origin]);
+        $headers = ['Origin' => $origin];
+        $session = (string) Str::uuid();
+
+        $this->call('OPTIONS', route('analytics.scalev'), server: [
+            'HTTP_ORIGIN' => $origin,
+            'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
+            'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'content-type',
+        ])->assertNoContent()->assertHeader('Access-Control-Allow-Origin', $origin);
+
+        $visit = [
+            'session_id' => $session,
+            'event_type' => 'visit',
+            'event_data' => ['event_id' => (string) Str::uuid()],
+            'utm_source' => 'facebook',
+        ];
+        $this->postJson(route('analytics.scalev'), $visit, $headers)
+            ->assertOk()
+            ->assertHeader('Access-Control-Allow-Origin', $origin)
+            ->assertHeaderMissing('Set-Cookie');
+        $this->postJson(route('analytics.scalev'), $visit, $headers)
+            ->assertOk()->assertJson(['duplicate' => true]);
+
+        $this->postJson(route('analytics.scalev'), [
+            'session_id' => $session,
+            'event_type' => 'conversion',
+            'event_data' => [
+                'event_id' => (string) Str::uuid(),
+                'type' => 'wa_inquiry',
+                'location' => 'hero',
+            ],
+        ], $headers)->assertOk();
+
+        $events = UserAnalytic::all();
+        $this->assertCount(2, $events);
+        foreach ($events as $event) {
+            $this->assertSame('c5:'.$session, $event->session_id);
+            $this->assertSame('/c5-lp', $event->event_data['landing_source']);
+            $this->assertSame('/c5-lp', $event->event_data['page']);
+            $this->assertNull($event->user_id);
+        }
+        $this->assertSame('facebook', $events->firstWhere('event_type', 'visit')->utm_source);
+        Bus::assertDispatchedTimes(SendMetaPageView::class, 1);
+
+        $this->getJson(route('api.analytics.feed'))
+            ->assertOk()
+            ->assertJsonPath('performance_matrix.0.landing_source', '/c5-lp')
+            ->assertJsonPath('performance_matrix.0.visits', 1)
+            ->assertJsonPath('performance_matrix.0.whatsapp_leads', 1);
+    }
+
+    public function test_scalev_ingestion_rejects_other_origins_and_non_landing_payloads(): void
+    {
+        $origin = 'https://lp.gordenwallpapersolo.com';
+        config(['services.scalev_c5.origin' => $origin]);
+        $payload = [
+            'session_id' => (string) Str::uuid(),
+            'event_type' => 'visit',
+            'event_data' => ['event_id' => (string) Str::uuid()],
+        ];
+
+        $this->postJson(route('analytics.scalev'), $payload, [
+            'Origin' => 'https://another-store.myscalev.com',
+        ])->assertForbidden()->assertHeaderMissing('Access-Control-Allow-Origin');
+
+        $this->postJson(route('analytics.scalev'), [
+            ...$payload, 'event_type' => 'payment',
+        ], ['Origin' => $origin])->assertUnprocessable();
+
+        $this->postJson(route('analytics.scalev'), [
+            ...$payload, 'event_data' => $payload['event_data'] + ['email' => 'customer@example.com'],
+        ], ['Origin' => $origin])->assertUnprocessable();
+
+        $this->assertDatabaseCount('user_analytics', 0);
     }
 
     public function test_unknown_event_type_is_rejected(): void

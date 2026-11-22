@@ -1,0 +1,6 @@
+@import 'tailwindcss' source(none);
+@source "../../resources/js/pages/GordenWallpaperSoloLanding.tsx";
+
+html {
+    scroll-behavior: smooth;
+}

@@ -40,4 +40,8 @@ return [
         'access_token' => env('META_ACCESS_TOKEN'),
     ],
 
+    'scalev_c5' => [
+        'origin' => env('SCALEV_C5_ORIGIN'),
+    ],
+
 ];

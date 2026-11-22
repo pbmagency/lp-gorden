@@ -9,12 +9,14 @@ use App\Services\AnalyticsMetricsService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AnalyticsController extends Controller
@@ -53,7 +55,57 @@ class AnalyticsController extends Controller
 
     public function track(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        return $this->storeEvent($request, $request->validate($this->trackingRules()), $request->session()->getId());
+    }
+
+    public function trackScalev(Request $request): HttpResponse
+    {
+        $origin = config('services.scalev_c5.origin');
+
+        abort_unless($origin && $request->header('Origin') === $origin, 403);
+
+        $headers = ['Access-Control-Allow-Origin' => $origin, 'Vary' => 'Origin'];
+        if ($request->isMethod('OPTIONS')) {
+            return response()->noContent(204, $headers + [
+                'Access-Control-Allow-Methods' => 'POST',
+                'Access-Control-Allow-Headers' => 'Content-Type',
+                'Access-Control-Max-Age' => '600',
+            ]);
+        }
+
+        $eventFields = [
+            'event_id', 'type', 'depth', 'duration', 'is_initial', 'timestamp',
+            'location', 'cta_zone', 'cta_name', 'text', 'destination', 'section', '_fbp', '_fbc',
+        ];
+        $rules = Arr::only($this->trackingRules(), [
+            'referral_source', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
+            ...array_map(fn (string $field) => 'event_data.'.$field, $eventFields),
+        ]);
+        $rules['session_id'] = ['required', 'uuid'];
+        $rules['event_data'] = ['required', 'array:'.implode(',', $eventFields)];
+        $rules['event_data.event_id'] = ['required', 'uuid'];
+        $rules['event_type'] = ['required', Rule::in(['visit', 'scroll', 'engagement', 'section_view', 'cta_click', 'conversion'])];
+        $rules['event_data.type'] = [
+            'required_if:event_type,conversion,engagement',
+            Rule::in($request->input('event_type') === 'conversion' ? ['wa_inquiry'] : ['dwell_ping']),
+        ];
+
+        $validator = validator($request->all(), $rules);
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 422, $headers);
+        }
+
+        $validated = $validator->validated();
+        $validated['event_data']['page'] = '/c5-lp';
+        $validated['event_data']['landing_source'] = '/c5-lp';
+
+        return $this->storeEvent($request, $validated, 'c5:'.strtolower($validated['session_id']), $origin.'/c5-lp')
+            ->withHeaders($headers);
+    }
+
+    private function trackingRules(): array
+    {
+        return [
             'event_type' => ['required', Rule::in([
                 'visit',
                 'scroll',
@@ -98,17 +150,22 @@ class AnalyticsController extends Controller
             'utm_campaign' => ['nullable', 'string', 'max:255'],
             'utm_content' => ['nullable', 'string', 'max:255'],
             'utm_term' => ['nullable', 'string', 'max:255'],
-        ]);
+        ];
+    }
 
+    private function storeEvent(Request $request, array $validated, string $sessionId, ?string $sourceUrl = null): JsonResponse
+    {
         $eventData = $validated['event_data'] ?? [];
         $eventId = $eventData['event_id'] ?? null;
 
-        if ($eventId && UserAnalytic::query()->where('event_data->event_id', $eventId)->exists()) {
+        if ($eventId && UserAnalytic::query()
+            ->when($sourceUrl, fn ($query) => $query->where('session_id', $sessionId))
+            ->where('event_data->event_id', $eventId)->exists()) {
             return response()->json(['success' => true, 'duplicate' => true]);
         }
 
         UserAnalytic::create([
-            'session_id' => $request->session()->getId(),
+            'session_id' => $sessionId,
             'event_type' => $validated['event_type'],
             'event_data' => $eventData,
             'referral_source' => $validated['referral_source'] ?? null,
@@ -119,7 +176,7 @@ class AnalyticsController extends Controller
             'utm_term' => $validated['utm_term'] ?? null,
             'ip_hash' => hash('sha256', $request->ip().config('app.key')),
             'user_agent' => $request->userAgent(),
-            'user_id' => $request->user()?->id,
+            'user_id' => $sourceUrl ? null : $request->user()?->id,
             'created_at' => now(),
         ]);
 
@@ -134,7 +191,14 @@ class AnalyticsController extends Controller
             $eventType = $validated['event_type'];
 
             if ($eventType === 'visit') {
-                Bus::dispatch(new SendMetaPageView($request->ip(), $request->userAgent(), $eventId, $request->header('Referer', $request->url()), $request->cookie('_fbp'), $request->cookie('_fbc')));
+                Bus::dispatch(new SendMetaPageView(
+                    $request->ip(),
+                    $request->userAgent(),
+                    $eventId,
+                    $sourceUrl ?? $request->header('Referer', $request->url()),
+                    $sourceUrl ? ($eventData['_fbp'] ?? null) : $request->cookie('_fbp'),
+                    $sourceUrl ? ($eventData['_fbc'] ?? null) : $request->cookie('_fbc'),
+                ));
             }
 
             if ($eventType === 'initiate_checkout') {

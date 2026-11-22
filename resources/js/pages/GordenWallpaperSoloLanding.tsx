@@ -9,6 +9,15 @@ const reviewSlides: string[] = [...reviewShots, ...reviewShots, ...reviewShots];
 const N = reviewShots.length;
 
 export default function GordenWallpaperSoloLanding() {
+  return (
+    <>
+      <Head title="Gorden Custom Solo – Survey Gratis & Garansi 14 Hari" />
+      <GordenWallpaperSoloContent />
+    </>
+  );
+}
+
+export function GordenWallpaperSoloContent() {
   const [isNarrow, setIsNarrow] = useState<boolean>(false);
   const [katMore, setKatMore] = useState<boolean>(false);
   const [nudge, setNudge] = useState<boolean>(false);
@@ -165,7 +174,6 @@ export default function GordenWallpaperSoloLanding() {
 
   return (
     <>
-      <Head title="Gorden Custom Solo – Survey Gratis & Garansi 14 Hari" />
       <style>{`@keyframes omBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
 @keyframes reviewMarquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 7px)); } }`}</style>
       <div className="[font-family:Poppins,Helvetica,sans-serif] antialiased bg-[#FAF7F1]">
@@ -178,13 +186,13 @@ export default function GordenWallpaperSoloLanding() {
             </div>
             <div className="max-w-[1000px] my-[0] mx-[auto] py-[10px] px-[20px] flex items-center justify-between gap-[12px]">
               <img src="/assets-lp2/logo.webp" alt="Gorden Wallpaper Solo" className="h-[52px] w-[auto] block" />
-              <a href="https://wa.me/6285860525758?text=Halo%20saya%20mau%20pesan%20Gorden%20Custom%2C%2Cbisa%20survey%20ke%20lokasi%3F" target="_blank" rel="noopener" className="flex items-center justify-center min-h-[46px] py-[11px] px-[18px] bg-[#25D366] text-[#fff] text-[15px] [font-weight:600] no-underline rounded-[10px] whitespace-nowrap gap-[9px] shadow-[0px_8px_20px_rgba(37,211,102,0.3)] hover:bg-[#1FBA57]"><img src="/assets-lp2/whatsapp.svg" alt="" className="flex-none w-[20px] h-[20px] block [filter:brightness(0)_invert(1)]" />Konsultasi Gratis →</a>
+              <a data-cta-zone="header" href="https://wa.me/6285860525758?text=Halo%20saya%20mau%20pesan%20Gorden%20Custom%2C%2Cbisa%20survey%20ke%20lokasi%3F" target="_blank" rel="noopener" className="flex items-center justify-center min-h-[46px] py-[11px] px-[18px] bg-[#25D366] text-[#fff] text-[15px] [font-weight:600] no-underline rounded-[10px] whitespace-nowrap gap-[9px] shadow-[0px_8px_20px_rgba(37,211,102,0.3)] hover:bg-[#1FBA57]"><img src="/assets-lp2/whatsapp.svg" alt="" className="flex-none w-[20px] h-[20px] block [filter:brightness(0)_invert(1)]" />Konsultasi Gratis →</a>
             </div>
           </div>
 
           <div className="max-w-[1000px] my-[0] mx-[auto] [padding:12px_clamp(14px,4vw,20px)_60px]">
 
-            <section className="relative p-[0] min-h-[max(560px,calc(100svh-70px))] flex flex-col justify-end min-[761px]:justify-center">
+            <section id="hero" className="relative p-[0] min-h-[max(560px,calc(100svh-70px))] flex flex-col justify-end min-[761px]:justify-center">
               <div className="absolute top-[0] bottom-[0] left-[calc(50%_-_50vw)] w-[100vw] overflow-hidden bg-[#1C1915]">
                 <div className="contents max-[760px]:hidden">
                   <div className="absolute inset-0 grid grid-cols-[repeat(4,minmax(0,1fr))] gap-[8px] p-[8px] min-[761px]:gap-[12px] min-[761px]:p-[12px]">
@@ -262,7 +270,7 @@ export default function GordenWallpaperSoloLanding() {
               </span>
             </section>
 
-            <section className="[padding:clamp(40px,7vw,64px)_0_0]">
+            <section id="manfaat" className="[padding:clamp(40px,7vw,64px)_0_0]">
               <p className="[margin:0_0_10px] text-[11px] [font-weight:600] tracking-[0.22em] uppercase text-[#96876C]">Masalah yang sering terjadi</p>
               <h2 className="[margin:0_0_clamp(18px,3.4vw,24px)] max-w-[24ch] [font-family:Poppins,Helvetica,sans-serif] text-[clamp(22px,5.6vw,34px)] leading-[1.16] [font-weight:700] tracking-[-0.03em] text-[#221F1A] text-pretty">Bagus di foto katalog, zonk saat dipasang di rumah.</h2>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-[10px] items-stretch">
@@ -474,7 +482,7 @@ export default function GordenWallpaperSoloLanding() {
               </div>
             </section>
 
-            <section className="w-[100vw] ml-[calc(50%_-_50vw)] py-[clamp(40px,7vw,72px)] px-[0] bg-[#FAF7F1]">
+            <section id="portofolio" className="w-[100vw] ml-[calc(50%_-_50vw)] py-[clamp(40px,7vw,72px)] px-[0] bg-[#FAF7F1]">
               <div className="max-w-[1000px] my-[0] mx-[auto] py-[0] px-[clamp(16px,4vw,20px)]">
                 <div className="text-left [margin:0_0_clamp(18px,3.4vw,26px)]">
                   <p className="[margin:0_0_10px] text-[11px] [font-weight:600] tracking-[0.22em] uppercase text-[#96876C]">Hasil pemasangan nyata</p>
@@ -632,7 +640,7 @@ export default function GordenWallpaperSoloLanding() {
               </div>
             </section>
 
-            <section className="py-[clamp(46px,8vw,78px)] px-[0] [border-top:1px_solid_#EDE6DA]">
+            <section id="proses" className="py-[clamp(46px,8vw,78px)] px-[0] [border-top:1px_solid_#EDE6DA]">
               <div id="proses" className="scroll-mt-[76px]">
                 <p className="[margin:0_0_10px] text-[11px] [font-weight:600] tracking-[0.22em] uppercase text-[#96876C]">Cara kerja</p>
                 <h3 className="[margin:0_0_16px] [font-family:Poppins,Helvetica,sans-serif] text-[clamp(20px,4.8vw,27px)] leading-[1.16] [font-weight:600] tracking-[-0.03em] text-[#221F1A] text-pretty">Dari ukur sampai terpasang, kami yang urus semuanya.</h3>
@@ -684,7 +692,7 @@ export default function GordenWallpaperSoloLanding() {
 
             </section>
 
-            <section className="py-[clamp(46px,8vw,78px)] px-[0] [border-top:1px_solid_#EDE6DA]">
+            <section id="faq" className="py-[clamp(46px,8vw,78px)] px-[0] [border-top:1px_solid_#EDE6DA]">
               <p className="[margin:0_0_10px] text-[11px] [font-weight:600] tracking-[0.22em] uppercase text-[#96876C]">Tanya jawab &amp; area layanan</p>
               <h2 className="[margin:0_0_8px] [font-family:Poppins,Helvetica,sans-serif] text-[clamp(22px,5.6vw,34px)] leading-[1.16] [font-weight:700] tracking-[-0.03em]">Pertanyaan yang paling sering masuk</h2>
               <p className="[margin:0_0_22px] text-[#585045] max-w-[62ch] text-[clamp(14.5px,3.9vw,16.5px)] leading-[1.55]">Klik pertanyaannya untuk melihat jawaban.</p>
@@ -742,7 +750,7 @@ export default function GordenWallpaperSoloLanding() {
                   <p className="[margin:0_0_6px] text-[11px] [font-weight:600] tracking-[0.18em] uppercase text-[rgba(252,250,246,0.7)]">Workshop</p>
                   <p className="[margin:0_0_4px] text-[16px] [font-weight:600] leading-[1.4] text-[#FCFAF6]">Jl. Raya Songgo Langit No.22, Ngebrak, Gentan, Kec. Baki, Kabupaten Sukoharjo, Jawa Tengah 57556</p>
                   <p className="[margin:0_0_10px] text-[13.5px] leading-[1.5] text-[rgba(252,250,246,0.8)]">Senin-Sabtu 09.00-17.00, Minggu dan hari libur by appointment</p>
-                  <a href="https://maps.app.goo.gl/FDrjvrU4xpjdRQBk8" target="_blank" rel="noopener" className="inline-flex items-center gap-[6px] min-h-[36px] text-[14px] [font-weight:600] text-[#FCFAF6] underline [text-underline-offset:3px]">Buka di Google Maps →</a>
+                  <a data-cta-zone="workshop" href="https://maps.app.goo.gl/FDrjvrU4xpjdRQBk8" target="_blank" rel="noopener" className="inline-flex items-center gap-[6px] min-h-[36px] text-[14px] [font-weight:600] text-[#FCFAF6] underline [text-underline-offset:3px]">Buka di Google Maps →</a>
                 </div>
                 <div className="py-[16px] px-[18px] bg-[rgba(252,250,246,0.08)] [border:1px_solid_rgba(252,250,246,0.2)] rounded-[12px]">
                   <p className="[margin:0_0_6px] text-[11px] [font-weight:600] tracking-[0.18em] uppercase text-[rgba(252,250,246,0.7)]">Kontak WhatsApp</p>
@@ -765,10 +773,10 @@ export default function GordenWallpaperSoloLanding() {
             </section>
 
 
-            <footer className="[padding:34px_0_0] mt-[30px] [border-top:1px_solid_#E5DDCF] text-[15px] text-[#585045] grid gap-[6px]">
+            <footer id="footer" className="[padding:34px_0_0] mt-[30px] [border-top:1px_solid_#E5DDCF] text-[15px] text-[#585045] grid gap-[6px]">
               <p className="[margin:0_0_6px] [font-family:Poppins,Helvetica,sans-serif] text-[19px] [font-weight:600] text-[oklch(0.24_0.02_60)]">Gorden Wallpaper Solo</p>
               <p className="m-[0]">Jl. Raya Songgo Langit No.22, Ngebrak, Gentan, Kec. Baki, Kabupaten Sukoharjo, Jawa Tengah 57556</p>
-              <p className="m-[0]">WhatsApp: <a href="https://wa.me/6285860525758" target="_blank" rel="noopener" className="[font-weight:600]">085860525758</a></p>
+              <p className="m-[0]">WhatsApp: <a data-cta-zone="footer" href="https://wa.me/6285860525758" target="_blank" rel="noopener" className="[font-weight:600]">085860525758</a></p>
               <p className="m-[0]">Jam operasional online: 24 jam, setiap hari</p>
               <p className="m-[0]">Workshop: Senin-Sabtu 09.00-17.00, Minggu dan hari libur by appointment</p>
               <p className="m-[0]"><a href="https://instagram.com/gorden.wallpapersolo" target="_blank" rel="noopener">Instagram @gorden.wallpapersolo</a> · <a href="https://facebook.com/search/top?q=gorden%20wallpaper%20solo" target="_blank" rel="noopener">Facebook Gorden Wallpaper Solo</a></p>
@@ -798,19 +806,19 @@ export default function GordenWallpaperSoloLanding() {
           </>) : null}
 
           {nudge && !nudgeClosed ? (<>
-            <a href="https://wa.me/6285860525758?text=Halo%20saya%20mau%20pesan%20Gorden%20Custom%2C%2Cbisa%20survey%20ke%20lokasi%3F" target="_blank" rel="noopener" onClick={closeNudge} className="fixed right-[18px] bottom-[86px] min-[761px]:bottom-[88px] z-[59] max-w-[min(260px,calc(100vw-36px))] min-[761px]:max-w-[min(320px,calc(100vw-36px))] flex items-start gap-[10px] py-[9px] px-[10px] min-[761px]:py-[15px] min-[761px]:px-[16px] bg-[#FCFAF6] [border:1px_solid_#E5DDCF] rounded-[16px] shadow-[0_18px_44px_-18px_rgba(32,29,24,0.42)] no-underline cursor-pointer hover:bg-[#F7F3EA]">
+            <a data-cta-zone="nudge" href="https://wa.me/6285860525758?text=Halo%20saya%20mau%20pesan%20Gorden%20Custom%2C%2Cbisa%20survey%20ke%20lokasi%3F" target="_blank" rel="noopener" onClick={closeNudge} className="fixed right-[18px] bottom-[86px] min-[761px]:bottom-[88px] z-[59] max-w-[min(260px,calc(100vw-36px))] min-[761px]:max-w-[min(320px,calc(100vw-36px))] flex items-start gap-[10px] py-[9px] px-[10px] min-[761px]:py-[15px] min-[761px]:px-[16px] bg-[#FCFAF6] [border:1px_solid_#E5DDCF] rounded-[16px] shadow-[0_18px_44px_-18px_rgba(32,29,24,0.42)] no-underline cursor-pointer hover:bg-[#F7F3EA]">
               <img src="/assets-lp2/owner-elang.webp" alt="" className="flex-none w-[26px] h-[26px] min-[761px]:w-[42px] min-[761px]:h-[42px] rounded-[999px] object-cover bg-[#F2EDE3] [border:1px_solid_#E5DDCF]" />
               <div className="min-w-[0]">
                 <p className="[margin:0_0_3px] [font-family:Poppins,Helvetica,sans-serif] text-[11.5px] min-[761px]:text-[14px] [font-weight:700] leading-[1.3] text-[#221F1A]">Pak Elang - Owner Gorden Wallpaper Solo</p>
                 <p className="[margin:0_0_7px] text-[11.5px] min-[761px]:text-[13.5px] leading-[1.4] text-[#585045] text-pretty"><span className="min-[761px]:hidden">Bingung pilih model? Tanya saya.</span><span className="hidden min-[761px]:inline">Masih bingung pilih model atau ukuran? Tanya langsung ke saya di WA.</span></p>
-                <span className="inline-flex items-center gap-[6px] text-[11.5px] min-[761px]:text-[13.5px] [font-weight:700] text-[#1EA855]">Balas sekarang <span aria-hidden="true">→</span></span>
+                <span data-cta-label className="inline-flex items-center gap-[6px] text-[11.5px] min-[761px]:text-[13.5px] [font-weight:700] text-[#1EA855]">Balas sekarang <span aria-hidden="true">→</span></span>
               </div>
               <button type="button" onClick={closeNudgeBtn} aria-label="Tutup" className="absolute top-[-10px] right-[-8px] w-[28px] h-[28px] flex items-center justify-center rounded-[999px] border-0 bg-[#221F1A] text-[#FCFAF6] text-[13px] leading-[1] cursor-pointer">✕</button>
             </a>
           </>) : null}
 
 
-          <a href="https://wa.me/6285860525758?text=Halo%20saya%20mau%20pesan%20Gorden%20Custom%2C%2Cbisa%20survey%20ke%20lokasi%3F" target="_blank" rel="noopener" aria-label="Konsultasi gratis via WhatsApp" className="fixed right-[18px] bottom-[18px] z-[60] flex items-center justify-center w-[58px] h-[58px] rounded-[999px] no-underline shadow-[0_14px_28px_-10px_rgba(37,211,102,0.6)] bg-[#25D366] hover:bg-[#1EBE5A] active:bg-[#19A84F]">
+          <a data-cta-zone="floating" href="https://wa.me/6285860525758?text=Halo%20saya%20mau%20pesan%20Gorden%20Custom%2C%2Cbisa%20survey%20ke%20lokasi%3F" target="_blank" rel="noopener" aria-label="Konsultasi gratis via WhatsApp" className="fixed right-[18px] bottom-[18px] z-[60] flex items-center justify-center w-[58px] h-[58px] rounded-[999px] no-underline shadow-[0_14px_28px_-10px_rgba(37,211,102,0.6)] bg-[#25D366] hover:bg-[#1EBE5A] active:bg-[#19A84F]">
             <img src="/assets-lp2/whatsapp.svg" alt="" className="w-[32px] h-[32px] block [filter:brightness(0)_invert(1)]" />
           </a>
 
