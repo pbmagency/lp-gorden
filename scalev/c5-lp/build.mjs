@@ -145,7 +145,10 @@ async function exportPage() {
             /url\(["']?\/assets-lp2\/([\w.-]+)["']?\)/g,
             (_, name) => `url("${urls[name]}")`,
         );
-        const tagManager = await trackingPartial('gtm');
+        const tagManager = await trackingPartial(
+            'gtm',
+            'window.__META_PAGE_VIEW_EVENT_ID = crypto.randomUUID();',
+        );
         const marketing = await trackingPartial('marketing');
         const hero = urls['p17-kaca-besar-tawangsari.webp'];
         const logo = urls['logo.webp'];
@@ -162,7 +165,6 @@ async function exportPage() {
 <link rel="stylesheet" href="https://fonts.bunny.net/css?family=poppins:400,500,600,700&amp;display=swap">
 <link rel="preload" as="image" href="${hero}" type="image/webp" fetchpriority="high">
 <style>${css}</style>
-<script>window.__META_PAGE_VIEW_EVENT_ID = crypto.randomUUID();</script>
 ${tagManager}
 </head>
 <body>
@@ -184,11 +186,20 @@ ${marketing}
     }
 }
 
-async function trackingPartial(name) {
-    return (
+async function trackingPartial(name, setup = '') {
+    const partial = (
         await readFile(
             join(repo, `resources/views/tracking/${name}.blade.php`),
             'utf8',
         )
     ).trim();
+    return partial
+        .replace(
+            '<script>',
+            `<script>
+    (() => {
+        if (window.origin === 'null' || location.protocol === 'about:') return;
+        ${setup}`,
+        )
+        .replace('</script>', '    })();\n</script>');
 }

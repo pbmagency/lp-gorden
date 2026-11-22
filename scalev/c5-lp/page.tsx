@@ -8,6 +8,10 @@ function start() {
     if (!root) return;
 
     hydrateRoot(root, <GordenWallpaperSoloContent />);
+
+    // The editor renders srcdoc in a sandbox with an opaque origin.
+    if (window.origin === 'null' || location.protocol === 'about:') return;
+
     startLandingAnalytics({
         rootSelector: '#c5-landing',
         page: '/c5-lp',
