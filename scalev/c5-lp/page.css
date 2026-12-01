@@ -1,6 +1,79 @@
-@import 'tailwindcss' source(none);
-@source "../../resources/js/pages/GordenWallpaperSoloLanding.tsx";
-
 html {
     scroll-behavior: smooth;
+}
+#c5-landing {
+    --hero-justify: center;
+    --hero-shade: linear-gradient(
+        to right,
+        rgba(20, 17, 13, 0.94) 0%,
+        rgba(20, 17, 13, 0.86) 30%,
+        rgba(20, 17, 13, 0.5) 52%,
+        rgba(20, 17, 13, 0.14) 72%,
+        rgba(20, 17, 13, 0.06) 100%
+    );
+    --nudge-avatar: 42px;
+    --nudge-body: 13.5px;
+    --nudge-bottom: 88px;
+    --nudge-name: 14px;
+    --nudge-padding: 15px 16px;
+    --nudge-width: min(320px, calc(100vw - 36px));
+    --review-offset: 27%;
+    --review-width: 46%;
+    --review-image-height: 240px;
+}
+#c5-landing .c5-contents {
+    display: contents;
+}
+#c5-landing [hidden],
+#c5-landing .c5-mobile {
+    display: none !important;
+}
+[data-review-slide][data-current] {
+    --review-opacity: 1;
+    --review-scale: 1;
+}
+[data-review-dot][data-current] {
+    --review-indicator: #6e6553;
+}
+[data-review-track][data-reset] {
+    transition: none !important;
+}
+
+@media (max-width: 760px) {
+    #c5-landing {
+        --hero-justify: flex-end;
+        --hero-shade: linear-gradient(
+            to top,
+            rgba(20, 17, 13, 0.94) 0%,
+            rgba(20, 17, 13, 0.84) 42%,
+            rgba(20, 17, 13, 0.5) 72%,
+            rgba(20, 17, 13, 0.3) 100%
+        );
+        --nudge-avatar: 26px;
+        --nudge-body: 11.5px;
+        --nudge-bottom: 86px;
+        --nudge-name: 11.5px;
+        --nudge-padding: 9px 10px;
+        --nudge-width: min(260px, calc(100vw - 36px));
+        --review-offset: 12%;
+        --review-width: 76%;
+        --review-image-height: min(46vh, 300px);
+    }
+    #c5-landing .c5-desktop {
+        display: none !important;
+    }
+    #c5-landing .c5-mobile {
+        display: contents !important;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    #c5-landing .hero-track {
+        animation: none !important;
+    }
+    [data-review-track] {
+        transition: none !important;
+    }
 }

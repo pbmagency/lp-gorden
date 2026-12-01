@@ -58,9 +58,13 @@ class AnalyticsController extends Controller
         return $this->storeEvent($request, $request->validate($this->trackingRules()), $request->session()->getId());
     }
 
-    public function trackScalev(Request $request): HttpResponse
+    public function trackScalev(Request $request, string $landing = 'c5'): HttpResponse
     {
-        $origin = config('services.scalev_c5.origin');
+        [$page, $originKey] = match ($landing) {
+            'c5' => ['/c5-lp', 'services.scalev_c5.origin'],
+            'tirai-kantor' => ['/tirai-kantor', 'services.scalev_tirai_kantor.origin'],
+        };
+        $origin = config($originKey);
 
         abort_unless($origin && $request->header('Origin') === $origin, 403);
 
@@ -96,10 +100,10 @@ class AnalyticsController extends Controller
         }
 
         $validated = $validator->validated();
-        $validated['event_data']['page'] = '/c5-lp';
-        $validated['event_data']['landing_source'] = '/c5-lp';
+        $validated['event_data']['page'] = $page;
+        $validated['event_data']['landing_source'] = $page;
 
-        return $this->storeEvent($request, $validated, 'c5:'.strtolower($validated['session_id']), $origin.'/c5-lp')
+        return $this->storeEvent($request, $validated, $landing.':'.strtolower($validated['session_id']), $origin.$page)
             ->withHeaders($headers);
     }
 

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AnalyticsTrackingTest extends TestCase
@@ -44,15 +45,24 @@ class AnalyticsTrackingTest extends TestCase
         $this->assertSame(8, Cache::get('analytics_dashboard_version'));
     }
 
-    public function test_scalev_events_use_the_same_dashboard_and_an_anonymous_c5_session(): void
+    public static function scalevLandings(): array
+    {
+        return [
+            'C5' => ['analytics.scalev', 'c5', '/c5-lp'],
+            'Tirai Kantor' => ['analytics.scalev.tirai-kantor', 'tirai-kantor', '/tirai-kantor'],
+        ];
+    }
+
+    #[DataProvider('scalevLandings')]
+    public function test_scalev_events_use_the_same_dashboard_and_an_anonymous_landing_session(string $route, string $landing, string $page): void
     {
         Bus::fake();
         $origin = 'https://lp.gordenwallpapersolo.com';
-        config(['services.scalev_c5.origin' => $origin]);
+        config(['services.scalev_'.str_replace('-', '_', $landing).'.origin' => $origin]);
         $headers = ['Origin' => $origin];
         $session = (string) Str::uuid();
 
-        $this->call('OPTIONS', route('analytics.scalev'), server: [
+        $this->call('OPTIONS', route($route), server: [
             'HTTP_ORIGIN' => $origin,
             'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
             'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'content-type',
@@ -64,14 +74,14 @@ class AnalyticsTrackingTest extends TestCase
             'event_data' => ['event_id' => (string) Str::uuid()],
             'utm_source' => 'facebook',
         ];
-        $this->postJson(route('analytics.scalev'), $visit, $headers)
+        $this->postJson(route($route), $visit, $headers)
             ->assertOk()
             ->assertHeader('Access-Control-Allow-Origin', $origin)
             ->assertHeaderMissing('Set-Cookie');
-        $this->postJson(route('analytics.scalev'), $visit, $headers)
+        $this->postJson(route($route), $visit, $headers)
             ->assertOk()->assertJson(['duplicate' => true]);
 
-        $this->postJson(route('analytics.scalev'), [
+        $this->postJson(route($route), [
             'session_id' => $session,
             'event_type' => 'conversion',
             'event_data' => [
@@ -84,9 +94,9 @@ class AnalyticsTrackingTest extends TestCase
         $events = UserAnalytic::all();
         $this->assertCount(2, $events);
         foreach ($events as $event) {
-            $this->assertSame('c5:'.$session, $event->session_id);
-            $this->assertSame('/c5-lp', $event->event_data['landing_source']);
-            $this->assertSame('/c5-lp', $event->event_data['page']);
+            $this->assertSame($landing.':'.$session, $event->session_id);
+            $this->assertSame($page, $event->event_data['landing_source']);
+            $this->assertSame($page, $event->event_data['page']);
             $this->assertNull($event->user_id);
         }
         $this->assertSame('facebook', $events->firstWhere('event_type', 'visit')->utm_source);
@@ -94,31 +104,36 @@ class AnalyticsTrackingTest extends TestCase
 
         $this->getJson(route('api.analytics.feed'))
             ->assertOk()
-            ->assertJsonPath('performance_matrix.0.landing_source', '/c5-lp')
+            ->assertJsonPath('performance_matrix.0.landing_source', $page)
             ->assertJsonPath('performance_matrix.0.visits', 1)
             ->assertJsonPath('performance_matrix.0.whatsapp_leads', 1);
     }
 
-    public function test_scalev_ingestion_rejects_other_origins_and_non_landing_payloads(): void
+    #[DataProvider('scalevLandings')]
+    public function test_scalev_ingestion_rejects_other_origins_and_non_landing_payloads(string $route, string $landing, string $page): void
     {
         $origin = 'https://lp.gordenwallpapersolo.com';
-        config(['services.scalev_c5.origin' => $origin]);
+        config(['services.scalev_'.str_replace('-', '_', $landing).'.origin' => $origin]);
         $payload = [
             'session_id' => (string) Str::uuid(),
             'event_type' => 'visit',
             'event_data' => ['event_id' => (string) Str::uuid()],
         ];
 
-        $this->postJson(route('analytics.scalev'), $payload, [
+        $this->postJson(route($route), $payload, [
             'Origin' => 'https://another-store.myscalev.com',
         ])->assertForbidden()->assertHeaderMissing('Access-Control-Allow-Origin');
 
-        $this->postJson(route('analytics.scalev'), [
+        $this->postJson(route($route), [
             ...$payload, 'event_type' => 'payment',
         ], ['Origin' => $origin])->assertUnprocessable();
 
-        $this->postJson(route('analytics.scalev'), [
+        $this->postJson(route($route), [
             ...$payload, 'event_data' => $payload['event_data'] + ['email' => 'customer@example.com'],
+        ], ['Origin' => $origin])->assertUnprocessable();
+
+        $this->postJson(route($route), [
+            ...$payload, 'event_data' => $payload['event_data'] + ['landing_source' => $page],
         ], ['Origin' => $origin])->assertUnprocessable();
 
         $this->assertDatabaseCount('user_analytics', 0);

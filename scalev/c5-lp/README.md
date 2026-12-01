@@ -1,6 +1,6 @@
 # C5 Gorden Wallpaper Solo di Scalev
 
-Frontend menggunakan **HTML Sales Page** dengan slug `c5-lp`. Tampilan, katalog, galeri, carousel ulasan, FAQ, dan tujuan WhatsApp memakai komponen yang juga dipakai `c4-lp`. Laravel menyimpan event C5 di tabel dan laporan Analytics/Labs yang sama dengan sumber `/c5-lp`.
+Frontend menggunakan **HTML Sales Page**. Sumber tampilan C5 adalah `Landing page single-scroll siap – Landing Gorden Wallpaper Solo.html` di root repo. Ekspor mengubah template editor menjadi HTML dengan interaksi browser untuk mosaik hero, katalog, galeri, carousel ulasan, FAQ, dan WhatsApp. Laravel menyimpan event C5 di laporan Analytics/Labs dengan sumber `/c5-lp`.
 
 ## Domain
 
@@ -8,9 +8,9 @@ Gunakan subdomain Scalev seperti `lp.gordenwallpapersolo.com`. Di Scalev, tambah
 
 ## Aset dan HTML
 
-1. Ekstrak `output/c5-lp-gambar-scalev.zip` dan unggah isinya lewat media editor Scalev. ZIP bisa dibuat ulang dari root repo dengan `node scalev/c5-lp/build.mjs --images`.
+1. Ekstrak `output/c5-lp-gambar-scalev.zip` dan unggah 63 file WebP di tab **Media** Scalev. ZIP bisa dibuat ulang dari root repo dengan `node scalev/c5-lp/build.mjs --images`.
 2. Isi `scalev-images.json` dengan URL CDN Scalev hasil upload untuk setiap nama file. Hero, katalog, lightbox, ikon, dan carousel memakai mapping yang sama.
-3. Jalankan `node scalev/c5-lp/build.mjs` dari root repo. Hasilnya `output/c5-lp-scalev.html`. Build pratinjau menggunakan `node scalev/c5-lp/build.mjs --preview` dan memakai aset Laravel untuk entri yang belum diisi.
+3. Jalankan `node scalev/c5-lp/build.mjs` dari root repo untuk membuat `output/c5-lp-scalev.html` dengan semua gambar dari CDN Scalev. Pratinjau lokal dibuat dengan `node scalev/c5-lp/build.mjs --preview` dan membaca isi `output/images/` untuk URL yang belum diisi.
 4. Di halaman **HTML Sales Page**, buka **Code → Import HTML** dan impor HTML produksi. Gunakan **Security** untuk mengizinkan domain eksternal. [Panduan HTML Sales Page](https://tutorial.scalev.com/html-sales-page/)
 
 ## Backend dan tracking
