@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
@@ -7,6 +8,8 @@ import { build } from 'vite';
 const folder = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(folder, '../..');
 const output = join(folder, 'output');
+const assetDirectory = 'tirai-kantor-assets';
+const assetOutput = join(output, assetDirectory);
 const mode = process.argv[2];
 const preview = mode === '--preview';
 if (mode && !preview) throw new Error(`Unknown option: ${mode}`);
@@ -58,26 +61,65 @@ const c5Images = JSON.parse(
     await readFile(join(repo, 'scalev/c5-lp/scalev-images.json'), 'utf8'),
 );
 const source = await readFile(
-    join(repo, 'landing-tirai-kantor-standalone-v6.html'),
+    process.env.TIRAI_KANTOR_SOURCE_HTML ||
+        join(repo, 'landing-tirai-kantor-standalone-v6.html'),
     'utf8',
 );
 const matched = new Set();
+const extractedImages = new Map();
+const assetBaseUrl = preview
+    ? assetDirectory
+    : `${backend.origin}/storage/${assetDirectory}`;
+
+function extractImage(
+    bytes,
+    extension,
+    hash = createHash('sha256').update(bytes).digest('hex'),
+) {
+    const filename = `${hash.slice(0, 16)}.${extension}`;
+    extractedImages.set(filename, bytes);
+    return `${assetBaseUrl}/${filename}`;
+}
+
 const sections = ['hero', 'portofolio', 'katalog', 'manfaat', 'proses', 'faq'];
 let sectionIndex = 0;
 let html = source
-    .replace(/data:image\/[\w.+-]+;base64,([\w+/=]+)/g, (uri, encoded) => {
-        const hash = createHash('sha256')
-            .update(Buffer.from(encoded, 'base64'))
-            .digest('hex');
-        const file = sharedImages[hash];
-        if (!file) return uri;
-        const url = c5Images[file];
-        if (!/^https:\/\/cdn\.scalev\.com\/[\w%./~-]+$/.test(url)) {
-            throw new Error(`Missing or invalid C5 CDN URL for ${file}.`);
-        }
-        matched.add(hash);
-        return url;
-    })
+    .replace(/@font-face\{[^}]*data:font\/woff2;base64,[^}]+\}/g, '')
+    .replace(
+        '</title>',
+        `</title>
+<link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=ibm-plex-mono:400|playfair-display:500,600,700,800|poppins:400,500,600,700&amp;display=swap">`,
+    )
+    .replace(
+        /data:image\/([\w.+-]+);base64,([\w+/=]+)/g,
+        (_, extension, encoded) => {
+            const bytes = Buffer.from(encoded, 'base64');
+            const hash = createHash('sha256').update(bytes).digest('hex');
+            const file = sharedImages[hash];
+            if (!file) {
+                if (extension !== 'webp' && extension !== 'png') {
+                    throw new Error(
+                        `Unsupported V6 image format: ${extension}.`,
+                    );
+                }
+                return extractImage(bytes, extension, hash);
+            }
+            const url = c5Images[file];
+            if (!/^https:\/\/cdn\.scalev\.com\/[\w%./~-]+$/.test(url)) {
+                throw new Error(`Missing or invalid C5 CDN URL for ${file}.`);
+            }
+            matched.add(hash);
+            return url;
+        },
+    )
+    .replace(
+        /url\((["'])data:image\/svg\+xml,([\s\S]*?)\1\)/g,
+        (_, quote, encoded) => {
+            const svg = Buffer.from(decodeURIComponent(encoded), 'utf8');
+            return `url(${quote}${extractImage(svg, 'svg')}${quote})`;
+        },
+    )
     .replace(/<section\b(?: id="([^"]+)")?/g, (_, existingId) => {
         const id = sections[sectionIndex++];
         if (!id || (existingId && existingId !== id)) {
@@ -102,7 +144,6 @@ if (
 ) {
     throw new Error('The V6 image or section mapping needs to be updated.');
 }
-
 const result = await build({
     configFile: false,
     root: repo,
@@ -122,9 +163,12 @@ const result = await build({
         modulePreload: { polyfill: false },
     },
 });
-const js = result.output
-    .find((entry) => entry.type === 'chunk' && entry.isEntry)
-    .code.replace(/<\/script/gi, '<\\/script');
+const js = result.output.find(
+    (entry) => entry.type === 'chunk' && entry.isEntry,
+).code;
+const scriptHash = createHash('sha256').update(js).digest('hex').slice(0, 12);
+const scriptFile = `tirai-kantor-analytics-${scriptHash}.js`;
+const analytics = `<script src="${assetBaseUrl}/${scriptFile}" defer></script>`;
 
 if (!preview) {
     const [gtm, marketing] = await Promise.all([
@@ -140,15 +184,40 @@ if (!preview) {
             '<body>',
             '<body>\n<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WP8TQPK4" height="0" width="0" hidden></iframe></noscript>',
         );
-    html = html.replace(
-        '</body>',
-        () => `<script>${js}</script>\n${marketing}\n</body>`,
-    );
+    html = html.replace('</body>', () => `${analytics}\n${marketing}\n</body>`);
 } else {
-    html = html.replace('</body>', () => `<script>${js}</script>\n</body>`);
+    html = html.replace('</body>', () => `${analytics}\n</body>`);
 }
 
-await mkdir(output, { recursive: true });
+if (/data:|base64/i.test(html)) {
+    throw new Error('Scalev HTML must be free of data URL and base64 markers.');
+}
+
+await mkdir(assetOutput, { recursive: true });
+await Promise.all(
+    [...extractedImages].map(([filename, bytes]) =>
+        writeFile(join(assetOutput, filename), bytes),
+    ),
+);
+await writeFile(join(assetOutput, scriptFile), js);
+
+if (!preview) {
+    const zip = join(output, 'tirai-kantor-assets-vps.zip');
+    await rm(zip, { force: true });
+    execFileSync(
+        'zip',
+        [
+            '-q',
+            '-X',
+            zip,
+            ...[...extractedImages.keys(), scriptFile].map(
+                (filename) => `${assetDirectory}/${filename}`,
+            ),
+        ],
+        { cwd: output },
+    );
+    console.log(`${zip} (${extractedImages.size} images and ${scriptFile})`);
+}
 const file = join(
     output,
     preview ? 'tirai-kantor-preview.html' : 'tirai-kantor-scalev.html',
