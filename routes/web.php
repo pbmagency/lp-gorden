@@ -41,6 +41,12 @@ Route::match(['OPTIONS', 'POST'], '/analytics/tirai-kantor-track', [AnalyticsCon
     ->middleware('throttle:60,1,scalev-tirai-kantor:')
     ->name('analytics.scalev.tirai-kantor');
 
+Route::match(['OPTIONS', 'POST'], '/analytics/tirai-kantor-2-track', [AnalyticsController::class, 'trackScalev'])
+    ->defaults('landing', 'tirai-kantor-2')
+    ->withoutMiddleware('web')
+    ->middleware('throttle:60,1,scalev-tirai-kantor-2:')
+    ->name('analytics.scalev.tirai-kantor-2');
+
 // ── Authenticated routes ──────────────────────────────────────────────────────
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');

@@ -50,6 +50,7 @@ class AnalyticsTrackingTest extends TestCase
         return [
             'C5' => ['analytics.scalev', 'c5', '/c5-lp'],
             'Tirai Kantor' => ['analytics.scalev.tirai-kantor', 'tirai-kantor', '/tirai-kantor'],
+            'Tirai Kantor 2' => ['analytics.scalev.tirai-kantor-2', 'tirai-kantor-2', '/tirai-kantor-2'],
         ];
     }
 

@@ -48,4 +48,8 @@ return [
         'origin' => env('SCALEV_TIRAI_KANTOR_ORIGIN'),
     ],
 
+    'scalev_tirai_kantor_2' => [
+        'origin' => env('SCALEV_TIRAI_KANTOR_2_ORIGIN', env('SCALEV_TIRAI_KANTOR_ORIGIN')),
+    ],
+
 ];

@@ -8,9 +8,11 @@ import { build } from 'vite';
 const folder = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(folder, '../..');
 const output = join(folder, 'output');
-const assetDirectory = 'tirai-kantor-assets';
+const v7 = process.argv.includes('--v7');
+const slug = v7 ? 'tirai-kantor-2' : 'tirai-kantor';
+const assetDirectory = `${slug}-assets`;
 const assetOutput = join(output, assetDirectory);
-const mode = process.argv[2];
+const [mode] = process.argv.slice(2).filter((arg) => arg !== '--v7');
 const preview = mode === '--preview';
 if (mode && !preview) throw new Error(`Unknown option: ${mode}`);
 
@@ -62,7 +64,12 @@ const c5Images = JSON.parse(
 );
 const source = await readFile(
     process.env.TIRAI_KANTOR_SOURCE_HTML ||
-        join(repo, 'landing-tirai-kantor-standalone-v6.html'),
+        join(
+            repo,
+            v7
+                ? 'landing-tirai-kantor-standalone-v7-cdn.html'
+                : 'landing-tirai-kantor-standalone-v6.html',
+        ),
     'utf8',
 );
 const matched = new Set();
@@ -81,9 +88,28 @@ function extractImage(
     return `${assetBaseUrl}/${filename}`;
 }
 
-const sections = ['hero', 'portofolio', 'katalog', 'manfaat', 'proses', 'faq'];
+const sections = v7
+    ? [
+          'hero',
+          'testimoni',
+          'hasil-pemasangan',
+          'katalog',
+          'garansi',
+          'masalah',
+          'cara-kerja',
+          'faq',
+      ]
+    : ['hero', 'portofolio', 'katalog', 'manfaat', 'proses', 'faq'];
 let sectionIndex = 0;
-let html = source
+// V7 uses CDN URLs but still declares unused embedded image variables.
+const template =
+    v7 && !source.includes('var(--im-')
+        ? source.replace(
+              /--im-\d+:url\("data:image\/webp;base64,[\w+/=]+"\);?/g,
+              '',
+          )
+        : source;
+let html = template
     .replace(/@font-face\{[^}]*data:font\/woff2;base64,[^}]+\}/g, '')
     .replace(
         '</title>',
@@ -99,9 +125,7 @@ let html = source
             const file = sharedImages[hash];
             if (!file) {
                 if (extension !== 'webp' && extension !== 'png') {
-                    throw new Error(
-                        `Unsupported V6 image format: ${extension}.`,
-                    );
+                    throw new Error(`Unsupported image format: ${extension}.`);
                 }
                 return extractImage(bytes, extension, hash);
             }
@@ -123,7 +147,7 @@ let html = source
     .replace(/<section\b(?: id="([^"]+)")?/g, (_, existingId) => {
         const id = sections[sectionIndex++];
         if (!id || (existingId && existingId !== id)) {
-            throw new Error('Unexpected section order in the V6 HTML.');
+            throw new Error('Unexpected section order in the source HTML.');
         }
         return `<section id="${id}"`;
     })
@@ -134,15 +158,15 @@ let html = source
     .replace('id="nudge" class=', 'id="nudge" data-cta-zone="nudge" class=')
     .replace('>Balas sekarang <span', ' data-cta-label>Balas sekarang <span')
     .replace(
-        'aria-label="Konsultasi gratis via WhatsApp"',
-        'data-cta-zone="floating" aria-label="Konsultasi gratis via WhatsApp"',
+        /aria-label="(?:Konsultasi gratis|Minta penawaran) via WhatsApp"/,
+        'data-cta-zone="floating" $&',
     );
 
 if (
-    matched.size !== Object.keys(sharedImages).length ||
+    (!v7 && matched.size !== Object.keys(sharedImages).length) ||
     sectionIndex !== sections.length
 ) {
-    throw new Error('The V6 image or section mapping needs to be updated.');
+    throw new Error('The image or section mapping needs to be updated.');
 }
 const result = await build({
     configFile: false,
@@ -150,6 +174,7 @@ const result = await build({
     publicDir: false,
     resolve: { alias: { '@': join(repo, 'resources/js') } },
     define: {
+        'import.meta.env.VITE_TIRAI_KANTOR_SLUG': JSON.stringify(slug),
         'import.meta.env.VITE_TIRAI_KANTOR_BACKEND_ORIGIN': JSON.stringify(
             backend.origin,
         ),
@@ -167,7 +192,7 @@ const js = result.output.find(
     (entry) => entry.type === 'chunk' && entry.isEntry,
 ).code;
 const scriptHash = createHash('sha256').update(js).digest('hex').slice(0, 12);
-const scriptFile = `tirai-kantor-analytics-${scriptHash}.js`;
+const scriptFile = `${slug}-analytics-${scriptHash}.js`;
 const analytics = `<script src="${assetBaseUrl}/${scriptFile}" defer></script>`;
 
 if (!preview) {
@@ -202,7 +227,7 @@ await Promise.all(
 await writeFile(join(assetOutput, scriptFile), js);
 
 if (!preview) {
-    const zip = join(output, 'tirai-kantor-assets-vps.zip');
+    const zip = join(output, `${assetDirectory}-vps.zip`);
     await rm(zip, { force: true });
     execFileSync(
         'zip',
@@ -218,10 +243,7 @@ if (!preview) {
     );
     console.log(`${zip} (${extractedImages.size} images and ${scriptFile})`);
 }
-const file = join(
-    output,
-    preview ? 'tirai-kantor-preview.html' : 'tirai-kantor-scalev.html',
-);
+const file = join(output, `${slug}-${preview ? 'preview' : 'scalev'}.html`);
 await writeFile(file, html);
 console.log(
     `${file} (${Buffer.byteLength(html)} bytes, ${matched.size} shared images)`,

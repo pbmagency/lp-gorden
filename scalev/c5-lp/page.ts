@@ -224,8 +224,14 @@ function start() {
         }
     });
 
-    // The Scalev editor uses a sandboxed srcdoc with an opaque origin.
-    if (window.origin === 'null' || location.protocol === 'about:') return;
+    // Scalev's editor and WordPress's draft preview should not send events.
+    if (
+        window.origin === 'null' ||
+        location.protocol === 'about:' ||
+        root.hasAttribute('data-c5-preview')
+    ) {
+        return;
+    }
     startLandingAnalytics({
         rootSelector: '#c5-landing',
         page: '/c5-lp',

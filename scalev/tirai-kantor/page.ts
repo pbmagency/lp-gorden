@@ -1,9 +1,10 @@
 import { startLandingAnalytics } from '../../resources/js/lib/landing-analytics';
 
 if (window.origin !== 'null' && location.protocol !== 'about:') {
+    const slug = import.meta.env.VITE_TIRAI_KANTOR_SLUG;
     startLandingAnalytics({
         rootSelector: '#tirai-kantor-landing',
-        page: '/tirai-kantor',
-        endpoint: `${import.meta.env.VITE_TIRAI_KANTOR_BACKEND_ORIGIN}/analytics/tirai-kantor-track`,
+        page: `/${slug}`,
+        endpoint: `${import.meta.env.VITE_TIRAI_KANTOR_BACKEND_ORIGIN}/analytics/${slug}-track`,
     });
 }

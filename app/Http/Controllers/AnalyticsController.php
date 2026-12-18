@@ -63,6 +63,7 @@ class AnalyticsController extends Controller
         [$page, $originKey] = match ($landing) {
             'c5' => ['/c5-lp', 'services.scalev_c5.origin'],
             'tirai-kantor' => ['/tirai-kantor', 'services.scalev_tirai_kantor.origin'],
+            'tirai-kantor-2' => ['/tirai-kantor-2', 'services.scalev_tirai_kantor_2.origin'],
         };
         $origin = config($originKey);
 
