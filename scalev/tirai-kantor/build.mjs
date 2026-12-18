@@ -168,6 +168,9 @@ if (
 ) {
     throw new Error('The image or section mapping needs to be updated.');
 }
+if (/data:|base64/i.test(html)) {
+    throw new Error('Scalev assets must not contain embedded data URLs.');
+}
 const result = await build({
     configFile: false,
     root: repo,
@@ -193,7 +196,9 @@ const js = result.output.find(
 ).code;
 const scriptHash = createHash('sha256').update(js).digest('hex').slice(0, 12);
 const scriptFile = `${slug}-analytics-${scriptHash}.js`;
-const analytics = `<script src="${assetBaseUrl}/${scriptFile}" defer></script>`;
+const analytics = v7
+    ? `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`
+    : `<script src="${assetBaseUrl}/${scriptFile}" defer></script>`;
 
 if (!preview) {
     const [gtm, marketing] = await Promise.all([
@@ -214,34 +219,43 @@ if (!preview) {
     html = html.replace('</body>', () => `${analytics}\n</body>`);
 }
 
-if (/data:|base64/i.test(html)) {
-    throw new Error('Scalev HTML must be free of data URL and base64 markers.');
-}
-
-await mkdir(assetOutput, { recursive: true });
-await Promise.all(
-    [...extractedImages].map(([filename, bytes]) =>
-        writeFile(join(assetOutput, filename), bytes),
-    ),
-);
-await writeFile(join(assetOutput, scriptFile), js);
-
-if (!preview) {
-    const zip = join(output, `${assetDirectory}-vps.zip`);
-    await rm(zip, { force: true });
-    execFileSync(
-        'zip',
-        [
-            '-q',
-            '-X',
-            zip,
-            ...[...extractedImages.keys(), scriptFile].map(
-                (filename) => `${assetDirectory}/${filename}`,
-            ),
-        ],
-        { cwd: output },
+await mkdir(output, { recursive: true });
+if (!v7 || extractedImages.size) {
+    await mkdir(assetOutput, { recursive: true });
+    await Promise.all(
+        [...extractedImages].map(([filename, bytes]) =>
+            writeFile(join(assetOutput, filename), bytes),
+        ),
     );
-    console.log(`${zip} (${extractedImages.size} images and ${scriptFile})`);
+    if (!v7) await writeFile(join(assetOutput, scriptFile), js);
+
+    if (!preview) {
+        const zip = join(output, `${assetDirectory}-vps.zip`);
+        await rm(zip, { force: true });
+        execFileSync(
+            'zip',
+            [
+                '-q',
+                '-X',
+                zip,
+                ...[...extractedImages.keys(), ...(v7 ? [] : [scriptFile])].map(
+                    (filename) => `${assetDirectory}/${filename}`,
+                ),
+            ],
+            { cwd: output },
+        );
+        console.log(`${zip} (${extractedImages.size} images)`);
+    }
+}
+if (v7 && !preview) {
+    const linkOnly = html.replace(
+        /<div class="area-map"[^>]*><iframe[^>]*><\/iframe><\/div>/,
+        '',
+    );
+    if (linkOnly === html || !linkOnly.includes('https://maps.app.goo.gl/')) {
+        throw new Error('Check the V7 workshop map and location link.');
+    }
+    await writeFile(join(output, `${slug}-scalev-link-maps.html`), linkOnly);
 }
 const file = join(output, `${slug}-${preview ? 'preview' : 'scalev'}.html`);
 await writeFile(file, html);

@@ -135,6 +135,11 @@ export function startLandingAnalytics({
         event: 'intent' | 'engaged',
         properties?: Record<string, string>,
     ) {
+        if (
+            !import.meta.env.VITE_POSTHOG_KEY ||
+            !import.meta.env.VITE_POSTHOG_HOST
+        )
+            return;
         posthogPromise ??= import('@/lib/posthog').then(
             ({ default: posthog }) => {
                 posthog.register({
